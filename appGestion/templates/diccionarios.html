@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Diccionarios{% endblock %}
+
+{% block contenido %}
+<div class="space-y-6">
+
+    <!-- ── Encabezado ──────────────────────────────────────────────────────────── -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b-2 border-rae-dorado pb-4">
+        <div>
+            <h1 class="font-serif text-3xl text-rae-rojo">Diccionarios</h1>
+        </div>
+        <button onclick="abrirFormulario()"
+                class="inline-flex items-center gap-2 bg-rae-oscuro text-white font-sans text-sm px-4 py-2.5 rounded hover:bg-blue-900 transition-colors shadow">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Nuevo diccionario
+        </button>
+    </div>
+
+    <!-- ── Barra de búsqueda ───────────────────────────────────────────────────── -->
+    <form method="get" action="" class="flex flex-col sm:flex-row gap-2" id="formulario-busqueda">
+        <input type="hidden" name="orden" value="{{ orden_actual }}">
+        <input type="hidden" name="direccion" value="{{ direccion_actual }}">
+        <div class="flex-1">
+            <label for="busqueda" class="sr-only">Buscar diccionario</label>
+            <input type="text" id="busqueda" name="q" value="{{ termino_busqueda }}"
+                placeholder="Buscar por nombre o autor…"
+                class="w-full font-sans text-sm border border-gray-300 rounded-sm px-3 py-2 bg-white 
+                        focus:outline-none focus:border-rae-oscuro focus:ring-0
+                        placeholder-gray-400 transition-all duration-200">
+        </div>
+        <button type="submit" class="bg-rae-oscuro text-white font-sans text-sm px-4 py-2 rounded hover:bg-gray-700 transition-colors">Buscar</button>
+        <a href="{% url 'diccionarios:lista_diccionarios' %}" class="border border-gray-300 text-gray-600 font-sans text-sm px-4 py-2 rounded-sm hover:bg-gray-50 transition-colors text-center">Limpiar</a>
+    </form>
+
+    <!-- ── Tabla ──────────────────────────────────────────────────────────────── -->
+    <div class="bg-white border border-rae-borde rounded shadow-sm overflow-x-auto">
+        <table class="min-w-full text-sm font-sans">
+            <thead class="bg-rae-oscuro text-rae-crema">
+                <tr>
+                    {% for col in columnas %}
+                    <th class="px-4 py-3 text-left font-semibold whitespace-nowrap cursor-pointer hover:bg-gray-700 transition-colors select-none"
+                        onclick="ordenarPor('{{ col.campo }}')">
+                        <div class="flex items-center gap-1">
+                            {{ col.etiqueta }}
+                            {% if orden_actual == col.campo %}
+                                {% if direccion_actual == 'asc' %}
+                                    <svg class="w-3 h-3 text-rae-dorado" fill="currentColor" viewBox="0 0 20 20"><path d="M5 10l5-5 5 5H5z"/></svg>
+                                {% else %}
+                                    <svg class="w-3 h-3 text-rae-dorado" fill="currentColor" viewBox="0 0 20 20"><path d="M15 10l-5 5-5-5h10z"/></svg>
+                                {% endif %}
+                            {% else %}
+                                <svg class="w-3 h-3 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M5 8l5-5 5 5H5zm10 4l-5 5-5-5h10z"/></svg>
+                            {% endif %}
+                        </div>
+                    </th>
+                    {% endfor %}
+                    <th class="px-4 py-3 text-center font-semibold whitespace-nowrap">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-rae-borde">
+                {% for diccionario in diccionarios %}
+                    <tr class="hover:bg-rae-crema transition-colors">
+                        <td class="px-4 py-3 font-medium text-rae-oscuro">{{ diccionario.nombre }}</td>
+                        <td class="px-4 py-3 text-rae-gris">{{ diccionario.autor }}</td>
+                        <td class="px-4 py-3 text-rae-gris whitespace-nowrap">{{ diccionario.fecha_creacion|date:"d/m/Y" }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                <!-- Cargar (colección) -->
+                                <a href="{% url 'diccionarios:coleccion' diccionario.id %}"
+                                class="inline-flex items-center gap-1 text-xs bg-blue-700 text-white px-2.5 py-1.5 rounded hover:bg-blue-800 transition-colors"
+                                title="Ver colección">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg>
+                                    Cargar
+                                </a>
+                                <!-- Editar -->
+                                <button onclick="editarDiccionario({{ diccionario.id }}, '{{ diccionario.nombre|escapejs }}', '{{ diccionario.autor|escapejs }}', '{{ diccionario.fecha_creacion|date:"Y-m-d" }}', '{{ diccionario.descripcion|escapejs }}')"
+                                        class="inline-flex items-center gap-1 text-xs bg-rae-dorado text-white px-2.5 py-1.5 rounded hover:bg-blue-800 transition-colors"
+                                        title="Editar diccionario">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                    Editar
+                                </button>
+                                <!-- Eliminar -->
+                                <button onclick="confirmarEliminacion({{ diccionario.id }}, '{{ diccionario.nombre|escapejs }}')"
+                                        class="inline-flex items-center gap-1 text-xs bg-rae-rojo text-white px-2.5 py-1.5 rounded hover:bg-red-800 transition-colors"
+                                        title="Eliminar diccionario">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    Eliminar
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="px-4 py-10 text-center text-rae-gris italic font-serif">
+                            No se encontraron diccionarios{% if termino_busqueda %} para «{{ termino_busqueda }}»{% endif %}.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ── Paginación ─────────────────────────────────────────────────────────── -->
+    {% if diccionarios.paginator.num_pages > 1 %}
+    <div class="flex flex-wrap items-center justify-center gap-1 font-sans text-sm">
+
+        {% if diccionarios.has_previous %}
+        <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina=1"
+           class="px-3 py-1.5 border border-rae-borde rounded hover:bg-rae-crema transition-colors">« Inicio</a>
+        <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ diccionarios.previous_page_number }}"
+           class="px-3 py-1.5 border border-rae-borde rounded hover:bg-rae-crema transition-colors">‹ Anterior</a>
+        {% endif %}
+
+        {% for num in diccionarios.paginator.page_range %}
+            {% if num >= diccionarios.number|add:"-4" and num <= diccionarios.number|add:"4" %}
+            <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ num }}"
+               class="px-3 py-1.5 border rounded transition-colors
+                      {% if num == diccionarios.number %}bg-rae-rojo text-white border-rae-rojo
+                      {% else %}border-rae-borde hover:bg-rae-crema{% endif %}">
+                {{ num }}
+            </a>
+            {% endif %}
+        {% endfor %}
+
+        {% if diccionarios.has_next %}
+        <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ diccionarios.next_page_number }}"
+           class="px-3 py-1.5 border border-rae-borde rounded hover:bg-rae-crema transition-colors">Siguiente ›</a>
+        <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ diccionarios.paginator.num_pages }}"
+           class="px-3 py-1.5 border border-rae-borde rounded hover:bg-rae-crema transition-colors">Final »</a>
+        {% endif %}
+    </div>
+    <p class="text-center text-xs text-rae-gris font-sans">
+        Página {{ diccionarios.number }} de {{ diccionarios.paginator.num_pages }} —
+        {{ diccionarios.paginator.count }} registro(s)
+    </p>
+    {% endif %}
+
+</div>
+
+
+<!-- ═══════════════════════════════ MODAL FORMULARIO ═══════════════════════════════ -->
+<div id="modal-diccionario" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300 ease-out" role="dialog" aria-modal="true" aria-labelledby="titulo-modal">
+    <div class="absolute inset-0 bg-black/20 backdrop-blur-[2px]" onclick="cerrarFormulario()"></div>
+
+    <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+        <div id="modal-panel" class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all duration-300 scale-95 opacity-0 ease-out">
+            <div class="flex items-center justify-between px-6 py-5">
+                <h2 id="titulo-modal" class="font-serif text-2xl font-light text-rae-rojo"></h2>
+                <button onclick="cerrarFormulario()" class="text-gray-400 hover:text-rae-rojo transition-colors p-1" aria-label="Cerrar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="formulario-diccionario" method="post" action="" novalidate class="px-6 pb-6 space-y-6">
+                {% csrf_token %}
+                <input type="hidden" id="campo-id" name="id" value="">
+                <input type="hidden" name="accion" id="campo-accion" value="crear">
+
+                <div class="space-y-2">
+                    <label for="campo-nombre" class="block font-sans text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Nombre
+                    </label>
+                    <input type="text" id="campo-nombre" name="nombre" maxlength="200" required
+                           class="w-full font-sans text-base border-0 border-b-2 border-gray-200 px-0 py-2 focus:outline-none focus:border-rae-rojo transition-colors bg-transparent"
+                           placeholder="ej: Diccionario esencial">
+                    <p class="text-xs text-red-600 mt-1 hidden" id="error-nombre">El nombre es obligatorio.</p>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="campo-autor" class="block font-sans text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Autor
+                    </label>
+                    <input type="text" id="campo-autor" name="autor" maxlength="200" required
+                           class="w-full font-sans text-base border-0 border-b-2 border-gray-200 px-0 py-2 focus:outline-none focus:border-rae-rojo transition-colors bg-transparent"
+                           placeholder="ej: Real Academia">
+                    <p class="text-xs text-red-600 mt-1 hidden" id="error-autor">El autor es obligatorio.</p>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="campo-fecha" class="block font-sans text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Fecha
+                    </label>
+                    <input type="date" id="campo-fecha" name="fecha_creacion" required
+                           class="w-full font-sans text-base border-0 border-b-2 border-gray-200 px-0 py-2 focus:outline-none focus:border-rae-rojo transition-colors bg-transparent">
+                    <p class="text-xs text-red-600 mt-1 hidden" id="error-fecha">La fecha es obligatoria y debe ser válida.</p>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="campo-descripcion" class="block font-sans text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Descripción
+                    </label>
+                    <textarea id="campo-descripcion" name="descripcion" rows="2" maxlength="1000" required
+                              class="w-full font-sans text-base border-0 border-b-2 border-gray-200 px-0 py-2 focus:outline-none focus:border-rae-rojo transition-colors resize-none bg-transparent"
+                              placeholder="Escriba la descripción..."></textarea>
+                    <p class="text-xs text-red-600 mt-1 hidden" id="error-descripcion">La descripción es obligatoria.</p>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="cerrarFormulario()"
+                            class="font-sans text-sm px-4 py-2 text-gray-500 hover:text-gray-700 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-guardar"
+                            class="flex items-center justify-center font-sans text-sm px-5 py-2 bg-rae-rojo text-white rounded-full hover:bg-red-700 transition-colors shadow-sm hover:shadow disabled:opacity-70 disabled:cursor-not-allowed">
+                        <span>Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+    // ── Ordenamiento de columnas ──────────────────────────────────────────────
+    function ordenarPor(campo) {
+        const params = new URLSearchParams(window.location.search);
+        const direccionActual = params.get('direccion') || 'asc';
+        const ordenActual     = params.get('orden') || '';
+
+        params.set('orden', campo);
+        params.set('direccion', (ordenActual === campo && direccionActual === 'asc') ? 'desc' : 'asc');
+        params.set('pagina', '1');
+        window.location.search = params.toString();
+    }
+
+    // ── Modal: Transición formal de apertura ──────────────────────────────────
+    function mostrarModal() {
+        const modal = document.getElementById('modal-diccionario');
+        const panel = document.getElementById('modal-panel');
+        
+        // 1. Quitar 'hidden' para que exista en el DOM
+        modal.classList.remove('hidden');
+        
+        // 2. Forzar un reflow para que las transiciones CSS funcionen
+        void modal.offsetWidth; 
+        
+        // 3. Aplicar opacidad y escala normal
+        modal.classList.remove('opacity-0');
+        panel.classList.remove('scale-95', 'opacity-0');
+        panel.classList.add('scale-100', 'opacity-100');
+        
+        document.getElementById('campo-nombre').focus();
+    }
+
+    // ── Modal: abrir nuevo ────────────────────────────────────────────────────
+    function abrirFormulario() {
+        document.getElementById('titulo-modal').textContent = 'Nuevo diccionario';
+        document.getElementById('campo-accion').value = 'crear';
+        document.getElementById('campo-id').value     = '';
+        document.getElementById('formulario-diccionario').action = "{% url 'diccionarios:guardar_diccionario' %}";
+        limpiarFormulario();
+        mostrarModal();
+    }
+
+    // ── Modal: abrir editar ───────────────────────────────────────────────────
+    function editarDiccionario(id, nombre, autor, fecha, descripcion) {
+        document.getElementById('titulo-modal').textContent = 'Editar diccionario';
+        document.getElementById('campo-accion').value   = 'editar';
+        document.getElementById('campo-id').value       = id;
+        document.getElementById('campo-nombre').value   = nombre;
+        document.getElementById('campo-autor').value    = autor;
+        document.getElementById('campo-fecha').value    = fecha;
+        document.getElementById('campo-descripcion').value = descripcion;
+        document.getElementById('formulario-diccionario').action = "{% url 'diccionarios:guardar_diccionario' %}";
+        ocultarErrores();
+        mostrarModal();
+    }
+
+    // ── Modal: cerrar (con animación) ─────────────────────────────────────────
+    function cerrarFormulario() {
+        const modal = document.getElementById('modal-diccionario');
+        const panel = document.getElementById('modal-panel');
+
+        // 1. Iniciar transición de salida
+        modal.classList.add('opacity-0');
+        panel.classList.remove('scale-100', 'opacity-100');
+        panel.classList.add('scale-95', 'opacity-0');
+
+        // 2. Esperar a que termine la transición (300ms) para añadir 'hidden'
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            limpiarFormulario();
+            restaurarBotonGuardar();
+        }, 300);
+    }
+
+    function limpiarFormulario() {
+        ['campo-nombre', 'campo-autor', 'campo-fecha', 'campo-descripcion'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        ocultarErrores();
+    }
+
+    function ocultarErrores() {
+        ['error-nombre', 'error-autor', 'error-fecha', 'error-descripcion'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+    }
+
+    function restaurarBotonGuardar() {
+        const btn = document.getElementById('btn-guardar');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Guardar</span>';
+    }
+
+    // ── Validación y animación de guardado ────────────────────────────────────
+    document.getElementById('formulario-diccionario').addEventListener('submit', function (e) {
+        let valido = true;
+
+        const nombre = document.getElementById('campo-nombre').value.trim();
+        const autor  = document.getElementById('campo-autor').value.trim();
+        const fecha  = document.getElementById('campo-fecha').value;
+        const desc   = document.getElementById('campo-descripcion').value.trim();
+
+        ocultarErrores();
+
+        if (!nombre) { document.getElementById('error-nombre').classList.remove('hidden'); valido = false; }
+        if (!autor) { document.getElementById('error-autor').classList.remove('hidden'); valido = false; }
+        if (!fecha) { document.getElementById('error-fecha').classList.remove('hidden'); valido = false; }
+        if (!desc) { document.getElementById('error-descripcion').classList.remove('hidden'); valido = false; }
+
+        if (!valido) {
+            e.preventDefault();
+            return;
+        }
+
+        // Animación en el propio botón
+        const btn = document.getElementById('btn-guardar');
+        btn.disabled = true;
+        btn.innerHTML = `
+            <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Guardando...</span>
+        `;
+    });
+
+    // ── Confirmación de eliminación ───────────────────────────────────────────
+    function confirmarEliminacion(id, nombre) {
+        Notificacion.confirmar(
+            '¿Eliminar diccionario?',
+            `Se eliminará «${nombre}» junto con TODOS sus documentos adjuntos. Esta acción no se puede deshacer.`,
+            () => eliminarDiccionario(id),
+            'Sí, eliminar definitivamente'
+        );
+    }
+
+    async function eliminarDiccionario(id) {
+        Notificacion.cargando('Eliminando…', 'Se están eliminando los archivos asociados.');
+
+        try {
+            const respuesta = await fetch(`{% url 'diccionarios:eliminar_diccionario' 0 %}`.replace('/0/', `/${id}/`), {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            });
+
+            const datos = await respuesta.json();
+            Notificacion.cerrar();
+
+            if (datos.exito) {
+                Notificacion.exito(datos.mensaje || 'Diccionario eliminado correctamente.');
+                setTimeout(() => window.location.reload(), 1200);
+            } else {
+                Notificacion.error(datos.error || 'No se pudo eliminar el diccionario.');
+            }
+        } catch {
+            Notificacion.cerrar();
+            Notificacion.error('Error de conexión. Intente nuevamente.');
+        }
+    }
+
+    // Cerrar modal con tecla Escape
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') cerrarFormulario();
+    });
+</script>
+{% endblock %}

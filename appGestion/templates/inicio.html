@@ -1,0 +1,637 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academia Nacional de Letras</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/x-icon" href="{% static 'img/icono.png' %}">
+
+    <script src="{% static 'js/sweetalert2.js' %}"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Merriweather', 'serif'],
+                        sans:  ['Merriweather', 'sans-serif'],
+                    },
+                    colors: {
+                        rae: {
+                            rojo:   '#6B1A2A',
+                            dorado: '#002A5A',
+                            crema:  '#F0F4FA',
+                            gris:   '#4A4A4A',
+                            borde:  '#C2D0E8',
+                            oscuro: '#001A3A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Pantalla de carga */
+        #pantalla-carga {
+            position: fixed; inset: 0; z-index: 9999;
+            background-color: #F0F4FA;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            transition: opacity 0.6s ease;
+        }
+        #pantalla-carga.ocultar { opacity: 0; pointer-events: none; }
+        .spinner-rae {
+            width: 48px; height: 48px;
+            border: 4px solid #C2D0E8;
+            border-top-color: #6B1A2A;
+            border-radius: 50%;
+            animation: girar 0.9s linear infinite;
+        }
+        @keyframes girar { to { transform: rotate(360deg); } }
+
+
+        /* Nav subrayado animado */
+        .nav-enlace { position: relative; padding-bottom: 2px; }
+        .nav-enlace::after {
+            content: ''; position: absolute; bottom: 0; left: 0;
+            width: 0; height: 2px; background-color: #002A5A;
+            transition: width 0.25s ease;
+        }
+        .nav-enlace:hover::after, .nav-enlace.activo::after { width: 100%; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #F0F4FA; }
+        ::-webkit-scrollbar-thumb { background: #002A5A; border-radius: 3px; }
+
+        /* Selects sin flecha nativa */
+        .sin-flecha { -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:none; }
+
+        /* SweetAlert2 estilo RAE */
+        .swal-rae-popup    { border-radius:0!important; border-top:4px solid #C8973A!important; font-family:inherit!important; padding:0!important; max-width:480px!important; }
+        .swal-rae-title    { font-family:'EB Garamond',Georgia,serif!important; font-size:1.4rem!important; font-weight:400!important; color:#002A5A!important; padding:1.5rem 1.75rem .5rem!important; text-align:left!important; line-height:1.3!important; }
+        .swal-rae-html     { text-align:left!important; padding:0 1.75rem .75rem!important; font-size:.875rem!important; color:#4a5568!important; line-height:1.6!important; margin:0!important; }
+        .swal-rae-actions  { padding:.5rem 1.75rem 1.5rem!important; justify-content:flex-end!important; margin:0!important; }
+        .swal-rae-confirm  { background-color:#002A5A!important; border-radius:2px!important; font-size:.75rem!important; font-weight:600!important; letter-spacing:.06em!important; text-transform:uppercase!important; padding:.5rem 1.5rem!important; box-shadow:none!important; }
+        .swal2-close       { color:#9ca3af!important; }
+        .swal2-close:hover { color:#002A5A!important; }
+
+        .fila-resultado { cursor: pointer; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white">
+
+<!-- ══════════════════════ PANTALLA DE CARGA ══════════════════════ -->
+<div id="pantalla-carga" aria-label="Cargando..." role="status">
+    <img src="{% static 'img/logo.png' %}" alt="Logo" class="h-16 mb-6 opacity-80">
+    <div class="spinner-rae mb-4"></div>
+    <p class="font-serif text-rae-gris text-lg italic">Cargando…</p>
+</div>
+
+<!-- ══════════════════════ HEADER ══════════════════════ -->
+    <header class="bg-white border-b-2 shadow-sm sticky top-0 z-50">
+        <div class="w-full px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-24 md:h-32">
+                
+                <div class="flex items-center gap-4 md:gap-6 h-full py-2">
+                    <a href="{% url 'diccionarios:inicio' %}" class="h-full flex items-center">
+                        <img src="{% static 'img/logo.png' %}" alt="Logo" class="h-20 md:h-28 w-auto object-contain">
+                    </a>
+                    
+                    <div class="flex flex-col justify-center border-l border-rae-crema pl-4 md:pl-6">
+                        <h1 class="font-serif text-lg sm:text-xl md:text-3xl text-rae-oscuro font-bold leading-none tracking-tight">
+                            Academia Nacional de Letras
+                        </h1>
+                        <p class="font-serif text-rae-gris text-[10px] sm:text-xs md:text-base mt-1">
+                            anl-buscalex.uy
+                        </p>
+                    </div>
+                </div>
+
+                {% if request.user.is_authenticated %}
+                    <div class="hidden md:flex flex-col items-end justify-center gap-2">
+                        <nav class="flex items-center gap-1">
+                            <a href="{% url 'diccionarios:inicio' %}"
+                                class="px-3 py-1 font-sans text-[11px] font-bold uppercase tracking-widest text-rae-oscuro hover:text-rae-rojo transition-all {% if request.resolver_match.url_name == 'inicio' %}text-rae-rojo border-b border-rae-rojo{% endif %}">
+                                Inicio
+                            </a>
+                            <a href="{% url 'diccionarios:lista_diccionarios' %}"
+                                class="px-3 py-1 font-sans text-[11px] font-bold uppercase tracking-widest text-rae-oscuro hover:text-rae-rojo transition-all {% if 'diccionario' in request.resolver_match.url_name %}text-rae-rojo border-b border-rae-rojo{% endif %}">
+                                Diccionarios
+                            </a>
+                            <a href="{% url 'diccionarios:terminos' %}"
+                                class="px-3 py-1 font-sans text-[11px] font-bold uppercase tracking-widest text-rae-oscuro hover:text-rae-rojo transition-all {% if 'termino' in request.resolver_match.url_name %}text-rae-rojo border-b border-rae-rojo{% endif %}">
+                                Términos
+                            </a>
+                            <a href="{% url 'usuario' %}"
+                                class="px-3 py-1 font-sans text-[11px] font-bold uppercase tracking-widest text-rae-oscuro hover:text-rae-rojo transition-all {% if 'usuario' in request.resolver_match.url_name %}text-rae-rojo border-b border-rae-rojo{% endif %}">
+                                Usuario
+                            </a>
+                            
+                            <a href="{% url 'cerrar_sesion' %}"
+                                class="ml-2 px-3 py-1.5 bg-rae-rojo/10 border border-rae-rojo/20 font-sans text-[10px] font-bold uppercase tracking-[0.15em] text-rae-rojo hover:bg-rae-rojo hover:text-white transition-all duration-300 rounded-sm shadow-sm flex items-center justify-center">
+                                Cerrar sesión
+                            </a>
+                        </nav>
+
+                        <div class="flex items-center border-t border-rae-borde/30 pt-1 w-full justify-end">
+                            <span class="text-[9px] font-bold text-rae-dorado uppercase tracking-tighter">
+                                {{ request.user.username }}
+                            </span>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <button id="btn-menu-movil" class="md:hidden text-rae-oscuro p-2">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path id="icono-menu" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        <path id="icono-cerrar" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="menu-movil" class="hidden md:hidden bg-white border-t border-rae-borde px-6 py-4 shadow-lg">
+            <div class="flex flex-col gap-4 text-xs font-bold uppercase tracking-widest">
+                {% if request.user.is_authenticated %}
+                    <a href="{% url 'diccionarios:inicio' %}" class="text-rae-oscuro">Inicio</a>
+                    <a href="{% url 'diccionarios:lista_diccionarios' %}" class="text-rae-oscuro">Diccionarios</a>
+                    <a href="{% url 'diccionarios:terminos' %}" class="text-rae-oscuro">Términos</a>
+                    <a href="{% url 'usuario' %}" class="text-rae-oscuro">Usuario</a>
+                    <a href="{% url 'cerrar_sesion' %}" class="text-rae-rojo pt-2 border-t border-rae-borde">Cerrar Sesión</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+<!-- ══════════════════════════════════════════════════════
+     SECCIÓN BÚSQUEDA AZUL — sin restricción de contenedor
+══════════════════════════════════════════════════════ -->
+<section style="background-color:#002A5A; padding:2rem 1.5rem;">
+    <div class="max-w-7xl mx-auto">
+
+        <label for="termino"
+               class="block text-white text-xs uppercase tracking-widest font-bold mb-2 ml-1 opacity-90 font-sans">
+            buscar
+        </label>
+
+        <form method="get" action="{% url 'diccionarios:busqueda' %}" id="formulario">
+            {% csrf_token %}
+
+            <div class="flex flex-col md:flex-row shadow-2xl rounded overflow-hidden">
+
+                {# Input término #}
+                <input type="text" id="termino" name="termino" value="{{ termino }}"
+                       autocomplete="off"
+                       class="flex-grow p-4 outline-none text-lg border-b md:border-b-0 md:border-r border-gray-100
+                              font-sans text-gray-800 placeholder-gray-400 bg-white focus:ring-0">
+
+                {# Tipo de búsqueda #}
+                <div class="relative bg-white flex items-center border-b md:border-b-0 md:border-r border-gray-100 hover:bg-gray-50 transition-colors flex-shrink-0 w-[190px]">
+                    <select id="tipo" name="tipo"
+                            class="sin-flecha w-full px-4 py-3 md:py-0 md:h-full bg-transparent
+                                   text-sm text-gray-600 pr-8 cursor-pointer focus:outline-none font-sans">
+                        <option value="exacto"   {% if tipo_busqueda == 'exacto'   %}selected{% endif %}>Busqueda exacta</option>
+                        <option value="contiene" {% if tipo_busqueda == 'contiene' %}selected{% endif %}>Contiene</option>
+                        <option value="empieza"  {% if tipo_busqueda == 'empieza'  %}selected{% endif %}>Empieza con</option>
+                        <option value="termina"  {% if tipo_busqueda == 'termina'  %}selected{% endif %}>Termina con</option>
+                    </select>
+                    <svg class="h-4 w-4 text-gray-400 absolute right-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+
+                {# Diccionario #}
+                <div class="relative bg-white flex items-center border-b md:border-b-0 md:border-r border-gray-100 hover:bg-gray-50 transition-colors flex-shrink-0 w-[190px]">
+                    <select id="diccionario_id" name="diccionario_id"
+                            class="sin-flecha w-full px-4 py-3 md:py-0 md:h-full bg-transparent text-sm text-gray-600 pr-8 cursor-pointer focus:outline-none font-sans overflow-hidden text-ellipsis whitespace-nowrap">
+                        <option value="">Todos</option>
+                        {% for dic in diccionarios %}
+                        <option value="{{ dic.id }}" {% if dic.id == diccionario_id %}selected{% endif %}>
+                            {{ dic.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <svg class="h-4 w-4 text-gray-400 absolute right-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+
+                {# Botón Consultar — vinotinto #}
+                <button type="submit"
+                        class="font-sans font-bold text-white uppercase tracking-wider text-sm
+                               px-12 py-4 transition-colors whitespace-nowrap w-full md:w-auto"
+                        style="background-color:#800020;"
+                        onmouseover="this.style.backgroundColor='#600018'"
+                        onmouseout="this.style.backgroundColor='#800020'">
+                    Consultar
+                </button>
+            </div>
+
+            {# TEMA + Limpiar #}
+            <div class="mt-4 flex items-center ml-1">
+                <input type="checkbox" id="temaOP" name="temaOP" value="tema"
+                       {% if tema_busqueda == 'tema' %}checked{% endif %}
+                       onchange="this.form.submit()"
+                       class="w-4 h-4 rounded border-gray-300 cursor-pointer accent-yellow-400">
+                <label for="temaOP"
+                       class="ml-2 text-white text-xs font-bold tracking-widest cursor-pointer uppercase opacity-90 font-sans">
+                    TEMA
+                </label>
+                {% if termino or tema_busqueda == 'tema' %}
+                <a href="{% url 'diccionarios:busqueda' %}"
+                   class="ml-auto font-sans text-xs text-gray-300 hover:text-white transition-colors underline">
+                    Limpiar búsqueda
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- ══════════════════════ MAIN CONTENT ══════════════════════ -->
+<main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+
+    {% if messages %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            {% for mensaje in messages %}
+                {% if mensaje.tags == 'success' %}
+                    Swal.fire({ toast:true, position:'top-end', icon:'success', title:"{{ mensaje|escapejs }}", showConfirmButton:false, timer:3500, timerProgressBar:true });
+                {% elif mensaje.tags == 'error' %}
+                    Swal.fire({ toast:true, position:'top-end', icon:'error', title:"{{ mensaje|escapejs }}", showConfirmButton:false, timer:3500 });
+                {% elif mensaje.tags == 'warning' %}
+                    Swal.fire({ toast:true, position:'top-end', icon:'warning', title:"{{ mensaje|escapejs }}", showConfirmButton:false, timer:3500 });
+                {% else %}
+                    Swal.fire({ toast:true, position:'top-end', icon:'info', title:"{{ mensaje|escapejs }}", showConfirmButton:false, timer:3500 });
+                {% endif %}
+            {% endfor %}
+        });
+    </script>
+    {% endif %}
+
+    {% if request.GET %}
+        {% if documentos %}
+
+        <div class="bg-white px-5 py-5 shadow" style="margin-bottom:2rem;">
+
+            {# Término resaltado + selector de vista #}
+            <div class="flex items-start justify-between flex-wrap gap-3 mb-5">
+                <div>
+                    {% if termino %}
+                    <p class="font-sans text-xs text-gray-400 uppercase tracking-widest mb-1">Resultados para</p>
+                    <h2 class="font-serif font-bold leading-none" style="font-size:2.25rem; color:#002A5A;">
+                        {{ termino }}
+                    </h2>
+                    <p class="font-sans text-xs text-gray-400 mt-1">
+                        <span class="font-semibold" style="color:#800020;">{{ total }}</span>
+                        resultado{% if total != 1 %}s{% endif %} encontrado{% if total != 1 %}s{% endif %}
+                    </p>
+                    {% else %}
+                    <p class="font-sans text-sm" style="color:#555;">
+                        <span class="font-bold" style="color:#002A5A;">{{ total }}</span>
+                        resultado{% if total != 1 %}s{% endif %}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <div class="flex items-center gap-1 mt-1">
+                    <button id="btn-lista" onclick="cambiarVista('lista')" title="Vista lista"
+                            class="p-2 border rounded transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+                        </svg>
+                    </button>
+                    <button id="btn-fichas" onclick="cambiarVista('fichas')" title="Vista fichas"
+                            class="p-2 border rounded transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {# ── VISTA LISTA ── #}
+            <div id="vista-lista" class="overflow-x-auto">
+                <table class="min-w-full font-sans text-sm">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-white cursor-pointer hover:opacity-90 transition-opacity select-none"
+                                style="background-color:#002A5A; border:1px solid #002A5A;"
+                                onclick="ordenarPor('nombre')">
+                                <div class="flex items-center gap-1">
+                                    Nombre
+                                    {% if orden_actual == 'nombre' %}
+                                        {% if direccion_actual == 'asc' %}<svg class="w-3 h-3 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M5 10l5-5 5 5H5z"/></svg>
+                                        {% else %}<svg class="w-3 h-3 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M15 10l-5 5-5-5h10z"/></svg>{% endif %}
+                                    {% else %}<svg class="w-3 h-3 text-blue-300" fill="currentColor" viewBox="0 0 20 20"><path d="M5 8l5-5 5 5H5zm10 4l-5 5-5-5h10z"/></svg>{% endif %}
+                                </div>
+                            </th>
+                            <th class="px-4 py-3 text-left font-semibold text-white hidden sm:table-cell cursor-pointer hover:opacity-90 transition-opacity select-none"
+                                style="background-color:#002A5A; border:1px solid #002A5A;"
+                                onclick="ordenarPor('diccionario__nombre')">
+                                <div class="flex items-center gap-1">
+                                    Diccionario
+                                    {% if orden_actual == 'diccionario__nombre' %}
+                                        {% if direccion_actual == 'asc' %}<svg class="w-3 h-3 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M5 10l5-5 5 5H5z"/></svg>
+                                        {% else %}<svg class="w-3 h-3 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M15 10l-5 5-5-5h10z"/></svg>{% endif %}
+                                    {% else %}<svg class="w-3 h-3 text-blue-300" fill="currentColor" viewBox="0 0 20 20"><path d="M5 8l5-5 5 5H5zm10 4l-5 5-5-5h10z"/></svg>{% endif %}
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc_info in documentos %}
+                        <tr class="fila-resultado border-b border-gray-100 transition-colors"
+                            onmouseover="this.style.backgroundColor='rgba(242,168,29,0.2)'"
+                            onmouseout="this.style.backgroundColor=''"
+                            onclick="abrirDocumento({{ forloop.counter0 }}, event)">
+                            <td class="px-4 py-3 font-bold" style="color:#1f2937;">
+                                {{ doc_info.nombre }}
+                                {% if doc_info.numero %}
+                                <span class="font-normal" style="font-size:.7rem; color:#072A9C;">
+                                    {{ doc_info.numero|stringformat:"03d" }}
+                                </span>
+                                {% endif %}
+                                <p class="sm:hidden font-normal text-xs text-gray-400 mt-0.5 font-sans">
+                                    <button type="button"
+                                            onclick="event.stopPropagation(); verDiccionario('{{ doc_info.diccionario.nombre|escapejs }}','{{ doc_info.diccionario.descripcion|escapejs }}','{{ doc_info.diccionario.autor|escapejs }}','{{ doc_info.diccionario.fecha_creacion|date:"d/m/Y" }}')"
+                                            class="underline decoration-dotted hover:opacity-75"
+                                            style="color:#002A5A;">
+                                        {{ doc_info.diccionario.nombre }}
+                                    </button>
+                                </p>
+                            </td>
+                            <td class="px-4 py-3 hidden sm:table-cell">
+                                <button type="button"
+                                        onclick="event.stopPropagation(); verDiccionario('{{ doc_info.diccionario.nombre|escapejs }}','{{ doc_info.diccionario.descripcion|escapejs }}','{{ doc_info.diccionario.autor|escapejs }}','{{ doc_info.diccionario.fecha_creacion|date:"d/m/Y" }}')"
+                                        class="font-sans text-sm underline decoration-dotted text-left hover:opacity-75"
+                                        style="color:#002A5A;">
+                                    {{ doc_info.diccionario.nombre }}
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        <tr style="border-bottom:2px solid #004d99;"></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            {# ── VISTA FICHAS ── #}
+            <div id="vista-fichas" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for doc_info in documentos %}
+                <div onclick="abrirDocumento({{ forloop.counter0 }}, event)"
+                     class="fila-resultado bg-white border rounded-2xl shadow-sm hover:shadow-md transition-all group"
+                     style="border-color:rgba(13,110,253,.15);">
+                    <div class="px-4 py-3 border-b border-gray-100 bg-gray-50 rounded-t-2xl text-center">
+                        <button type="button"
+                                onclick="event.stopPropagation(); verDiccionario('{{ doc_info.diccionario.nombre|escapejs }}','{{ doc_info.diccionario.descripcion|escapejs }}','{{ doc_info.diccionario.autor|escapejs }}','{{ doc_info.diccionario.fecha_creacion|date:"d/m/Y" }}')"
+                                class="font-sans text-sm font-bold underline decoration-dotted hover:opacity-75"
+                                style="color:#004A9E;">
+                            {{ doc_info.diccionario.nombre }}
+                        </button>
+                    </div>
+                    <div class="px-4 py-4 flex items-center justify-center min-h-[4rem]">
+                        <p class="font-sans font-bold text-lg text-center leading-snug group-hover:opacity-75"
+                           style="color:#1f2937;">
+                            {{ doc_info.nombre }}
+                            {% if doc_info.numero %}
+                            <span class="font-normal" style="font-size:.7rem; color:#072A9C; margin-left:.15rem;">
+                                {{ doc_info.numero|stringformat:"03d" }}
+                            </span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {# ── PAGINACIÓN ── #}
+            {% if documentos.paginator.num_pages > 1 %}
+            <div class="mt-6 space-y-2">
+                <div class="flex flex-wrap items-center justify-center gap-1 font-sans text-sm">
+                    {% if documentos.has_previous %}
+                    <a href="?{{ params_base }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina=1"
+                       class="px-3 py-1.5 border rounded hover:bg-gray-50 transition-colors"
+                       style="border-color:#C2D0E8; color:#4A4A4A;">« Inicio</a>
+                    <a href="?{{ params_base }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ documentos.previous_page_number }}"
+                       class="px-3 py-1.5 border rounded hover:bg-gray-50 transition-colors"
+                       style="border-color:#C2D0E8; color:#4A4A4A;">‹ Anterior</a>
+                    {% endif %}
+
+                    {% for num in documentos.paginator.page_range %}
+                        {% if num >= documentos.number|add:"-3" and num <= documentos.number|add:"3" %}
+                        <a href="?{{ params_base }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ num }}"
+                           class="px-3 py-1.5 border rounded transition-colors"
+                           style="{% if num == documentos.number %}background-color:#6B1A2A;color:#fff;border-color:#6B1A2A;{% else %}border-color:#C2D0E8;color:#4A4A4A;{% endif %}">
+                            {{ num }}
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if documentos.has_next %}
+                    <a href="?{{ params_base }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ documentos.next_page_number }}"
+                       class="px-3 py-1.5 border rounded hover:bg-gray-50 transition-colors"
+                       style="border-color:#C2D0E8; color:#4A4A4A;">Siguiente ›</a>
+                    <a href="?{{ params_base }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ documentos.paginator.num_pages }}"
+                       class="px-3 py-1.5 border rounded hover:bg-gray-50 transition-colors"
+                       style="border-color:#C2D0E8; color:#4A4A4A;">Final »</a>
+                    {% endif %}
+                </div>
+                <p class="text-center text-xs font-sans" style="color:#4A4A4A;">
+                    Página <strong style="color:#001A3A;">{{ documentos.number }}</strong>
+                    de <strong style="color:#001A3A;">{{ documentos.paginator.num_pages }}</strong>
+                    — {{ documentos.paginator.count }} resultado(s)
+                </p>
+            </div>
+            {% endif %}
+
+        </div>
+
+        {% else %}
+        {# Sin resultados #}
+        <div class="bg-gray-50 text-center p-8 mt-2">
+            <svg class="w-10 h-10 mx-auto text-red-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <h4 class="font-serif font-bold text-2xl mb-2" style="color:#3c3c3c;">¡Sin resultados!</h4>
+            {% if termino %}
+            <p class="font-sans text-base mb-1" style="color:#3c3c3c;">
+                No se encontraron documentos para
+                <span class="font-serif font-bold italic" style="color:#002A5A;">«{{ termino }}»</span>.
+            </p>
+            {% endif %}
+            <p class="font-sans text-sm text-gray-500">Intente con otro término o tipo de búsqueda.</p>
+        </div>
+        {% endif %}
+
+    {% else %}
+    {# Estado inicial #}
+    <div class="text-center py-16 px-4">
+        <svg class="w-14 h-14 mx-auto text-gray-200 mb-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        <p class="font-serif text-2xl mb-1" style="color:#4A4A4A;">Realice una búsqueda</p>
+        <p class="font-sans text-sm" style="color:#4A4A4A;">Escriba un término para comenzar la consulta.</p>
+    </div>
+    {% endif %}
+
+</main>
+
+<!-- ══════════════════════ VISOR DE DOCUMENTOS ══════════════════════ -->
+{% include "_visor.html" %}
+
+<!-- ══════════════════════ FOOTER ══════════════════════ -->
+<footer class="bg-rae-oscuro border-t-2 border-rae-dorado mt-auto">
+    <div class="max-w-7xl mx-auto px-4 py-4 text-center">
+        <p class="font-serif text-rae-borde text-sm italic">
+            Academia Nacional de Letras &mdash; <span class="text-white">{% now "Y" %}</span>
+        </p>
+    </div>
+</footer>
+
+<!-- ══════════════════════ JAVASCRIPT ══════════════════════ -->
+<script>
+    // Pantalla de carga
+    window.addEventListener('load', () => {
+        const p = document.getElementById('pantalla-carga');
+        p.classList.add('ocultar');
+        setTimeout(() => p.remove(), 700);
+    });
+
+    // Menú móvil
+    const btnMenu   = document.getElementById('btn-menu-movil');
+    const menuMovil = document.getElementById('menu-movil');
+    const iconoMenu   = document.getElementById('icono-menu');
+    const iconoCerrar = document.getElementById('icono-cerrar');
+    btnMenu.addEventListener('click', () => {
+        const abierto = !menuMovil.classList.contains('hidden');
+        menuMovil.classList.toggle('hidden', abierto);
+        iconoMenu.classList.toggle('hidden', !abierto);
+        iconoCerrar.classList.toggle('hidden', abierto);
+    });
+
+    // ── Documentos para el visor ──────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+        const docs = [
+            {% for doc_info in documentos %}
+            {
+                id:       {{ doc_info.id }},
+                nombre:   "{{ doc_info.nombre|escapejs }}{% if doc_info.numero %} {{ doc_info.numero|stringformat:'03d' }}{% endif %}",
+                url:      "{{ doc_info.doc.archivo.url|escapejs }}",
+                esPdf:    {{ doc_info.doc.is_pdf|yesno:"true,false" }},
+                esImagen: {{ doc_info.doc.is_image|yesno:"true,false" }}
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+        registrarDocumentosParaVisor(docs);
+
+        let pref = 'lista';
+        try { pref = localStorage.getItem('busqueda_vista') || 'lista'; } catch (_) {}
+        cambiarVista(pref);
+    });
+
+    function abrirDocumento(indice, event) {
+        if (event && event.target.closest('button')) return;
+        gestionarEstadoVisor(true, indice);
+    }
+
+    // ── Vista lista / fichas ──────────────────────────────────────────────────
+    function cambiarVista(vista) {
+        const lista  = document.getElementById('vista-lista');
+        const fichas = document.getElementById('vista-fichas');
+        const btnL   = document.getElementById('btn-lista');
+        const btnF   = document.getElementById('btn-fichas');
+        if (!lista || !fichas) return;
+        if (vista === 'lista') {
+            lista.classList.remove('hidden');
+            fichas.classList.add('hidden');
+            btnL.style.cssText = 'background-color:#002A5A;color:#fff;border-color:#002A5A;';
+            btnF.style.cssText = 'background-color:#fff;color:#6b7280;border-color:#d1d5db;';
+        } else {
+            lista.classList.add('hidden');
+            fichas.classList.remove('hidden');
+            btnF.style.cssText = 'background-color:#002A5A;color:#fff;border-color:#002A5A;';
+            btnL.style.cssText = 'background-color:#fff;color:#6b7280;border-color:#d1d5db;';
+        }
+        try { localStorage.setItem('busqueda_vista', vista); } catch (_) {}
+    }
+
+    // ── Info diccionario — SweetAlert2 ────────────────────────────────────────
+function verDiccionario(nombre, descripcion, autor, fecha) {
+
+    const html = `
+        <div class="text-left space-y-4">
+
+            <div class="pb-3 border-b border-gray-200">
+                <p class="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-gray-400 mb-1">
+                    Autor
+                </p>
+                <p class="text-sm sm:text-base font-medium text-[#002A5A] break-words">
+                    ${autor || '—'}
+                </p>
+            </div>
+
+            <div class="pb-3 border-b border-gray-200">
+                <p class="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-gray-400 mb-1">
+                    Fecha de creación
+                </p>
+                <p class="text-sm sm:text-base font-medium text-[#002A5A]">
+                    ${fecha || '—'}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-gray-400 mb-1">
+                    Descripción
+                </p>
+                <p class="text-sm sm:text-[15px] text-gray-600 leading-relaxed break-words">
+                    ${descripcion || '—'}
+                </p>
+            </div>
+
+        </div>
+    `;
+
+    Swal.fire({
+        title: nombre,
+        html,
+        confirmButtonText: 'Cerrar',
+        showCloseButton: true,
+        buttonsStyling: false,
+        width: '95%',
+        customClass: {
+            popup: 'max-w-md sm:max-w-lg rounded-xl px-4 sm:px-6 py-5',
+            title: 'text-lg sm:text-xl font-semibold text-[#002A5A] text-left',
+            htmlContainer: 'mt-3',
+            actions: 'mt-6',
+            confirmButton:
+                'bg-[#002A5A] hover:bg-[#001f40] text-white font-semibold text-xs tracking-wider uppercase px-5 py-2.5 rounded-lg transition'
+        }
+    });
+
+}
+
+    // ── Ordenamiento ──────────────────────────────────────────────────────────
+    function ordenarPor(campo) {
+        const params      = new URLSearchParams(window.location.search);
+        const dirActual   = params.get('direccion') || 'asc';
+        const ordenActual = params.get('orden') || '';
+        params.set('orden', campo);
+        params.set('direccion', (ordenActual === campo && dirActual === 'asc') ? 'desc' : 'asc');
+        params.set('pagina', '1');
+        window.location.search = params.toString();
+    }
+</script>
+</body>
+</html>

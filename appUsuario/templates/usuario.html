@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Perfil{% endblock %}
+
+{% block contenido %}
+<div class="max-w-lg mx-auto space-y-6">
+
+    <!-- ── Encabezado ──────────────────────────────────────────────────────────── -->
+    <div class="border-b-2 border-rae-dorado pb-4">
+        <h1 class="font-serif text-3xl text-rae-rojo">Perfil de usuario</h1>
+    </div>
+
+    <!-- ── Panel info del usuario ─────────────────────────────────────────────── -->
+    <div class="bg-white border border-rae-borde rounded-lg shadow-sm p-5">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-rae-oscuro flex items-center justify-center text-rae-crema font-serif text-xl flex-shrink-0">
+                {{ request.user.username|first|upper }}
+            </div>
+            <div>
+                <p class="font-sans font-semibold text-rae-oscuro">{{ request.user.username }}</p>
+                <p class="font-sans text-xs text-rae-gris">
+                    Administrador del sistema &mdash;
+                    Último acceso: {{ request.user.last_login|date:"d/m/Y H:i"|default:"Primera sesión" }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Formulario cambio de credenciales ──────────────────────────────────── -->
+    <div class="bg-white border border-rae-borde rounded-lg shadow-sm border-t-4 border-t-rae-rojo">
+        <div class="px-6 py-4 border-b border-rae-borde">
+            <h2 class="font-serif text-xl text-rae-rojo">Actualizar credenciales</h2>
+        </div>
+        <form method="post" action="{% url 'usuario' %}" novalidate class="px-6 py-5 space-y-5">
+            {% csrf_token %}
+
+            <!-- Contraseña actual (siempre requerida) -->
+            <div>
+                <label for="contrasena-actual" class="block font-sans text-sm font-medium text-rae-gris mb-1">
+                    Contraseña actual <span class="text-rae-rojo">*</span>
+                </label>
+                <div class="relative">
+                    <input type="password" id="contrasena-actual" name="contrasena_actual" required
+                           autocomplete="current-password"
+                           class="w-full font-sans text-sm border border-rae-borde rounded px-3 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-rae-dorado focus:border-rae-dorado"
+                           placeholder="Ingrese su contraseña actual">
+                    <button type="button" onclick="toggleVista('contrasena-actual')"
+                            class="absolute inset-y-0 right-0 px-3 text-rae-gris hover:text-rae-oscuro transition-colors" aria-label="Mostrar contraseña">
+                        <svg class="w-4 h-4 ojo-abierto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <svg class="w-4 h-4 ojo-cerrado hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                    </button>
+                </div>
+                <p class="text-xs text-red-600 mt-1 hidden campo-error" id="error-contrasena-actual">La contraseña actual es obligatoria.</p>
+            </div>
+
+            <hr class="border-rae-borde">
+            <p class="font-sans text-xs text-rae-gris italic">
+                Deje en blanco los campos que no desee modificar.
+            </p>
+
+            <!-- Nuevo nombre de usuario -->
+            <div>
+                <label for="nuevo-usuario" class="block font-sans text-sm font-medium text-rae-gris mb-1">
+                    Nuevo nombre de usuario
+                </label>
+                <input type="text" id="nuevo-usuario" name="nuevo_usuario" maxlength="150"
+                       autocomplete="username"
+                       value="{{ request.user.username }}"
+                       class="w-full font-sans text-sm border border-rae-borde rounded px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-rae-dorado focus:border-rae-dorado"
+                       placeholder="Nuevo nombre de usuario">
+            </div>
+
+            <!-- Nueva contraseña -->
+            <div>
+                <label for="nueva-contrasena" class="block font-sans text-sm font-medium text-rae-gris mb-1">
+                    Nueva contraseña
+                </label>
+                <div class="relative">
+                    <input type="password" id="nueva-contrasena" name="nueva_contrasena"
+                           autocomplete="new-password"
+                           class="w-full font-sans text-sm border border-rae-borde rounded px-3 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-rae-dorado focus:border-rae-dorado"
+                           placeholder="Dejar en blanco para no cambiar">
+                    <button type="button" onclick="toggleVista('nueva-contrasena')"
+                            class="absolute inset-y-0 right-0 px-3 text-rae-gris hover:text-rae-oscuro transition-colors" aria-label="Mostrar contraseña">
+                        <svg class="w-4 h-4 ojo-abierto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <svg class="w-4 h-4 ojo-cerrado hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                    </button>
+                </div>
+                <p class="text-xs text-red-600 mt-1 hidden" id="error-nueva-contrasena">La contraseña debe tener al menos 8 caracteres.</p>
+            </div>
+
+            <!-- Confirmar nueva contraseña -->
+            <div>
+                <label for="confirmar-contrasena" class="block font-sans text-sm font-medium text-rae-gris mb-1">
+                    Confirmar nueva contraseña
+                </label>
+                <div class="relative">
+                    <input type="password" id="confirmar-contrasena" name="confirmar_contrasena"
+                           autocomplete="new-password"
+                           class="w-full font-sans text-sm border border-rae-borde rounded px-3 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-rae-dorado focus:border-rae-dorado"
+                           placeholder="Repita la nueva contraseña">
+                    <button type="button" onclick="toggleVista('confirmar-contrasena')"
+                            class="absolute inset-y-0 right-0 px-3 text-rae-gris hover:text-rae-oscuro transition-colors" aria-label="Mostrar contraseña">
+                        <svg class="w-4 h-4 ojo-abierto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <svg class="w-4 h-4 ojo-cerrado hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                    </button>
+                </div>
+                <p class="text-xs text-red-600 mt-1 hidden" id="error-confirmar">Las contraseñas no coinciden.</p>
+            </div>
+
+            <!-- Botones -->
+            <div class="flex justify-end gap-3 pt-2">
+
+                <button type="submit"
+                        class="font-sans text-sm px-5 py-2 bg-rae-rojo text-white rounded hover:bg-red-800 transition-colors shadow">
+                    Actualizar credenciales
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+    function toggleVista(inputId) {
+        const input  = document.getElementById(inputId);
+        const btn    = input.nextElementSibling;
+        const abiertos  = btn.querySelectorAll('.ojo-abierto');
+        const cerrados  = btn.querySelectorAll('.ojo-cerrado');
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            abiertos.forEach(e => e.classList.add('hidden'));
+            cerrados.forEach(e => e.classList.remove('hidden'));
+        } else {
+            input.type = 'password';
+            abiertos.forEach(e => e.classList.remove('hidden'));
+            cerrados.forEach(e => e.classList.add('hidden'));
+        }
+    }
+
+    document.querySelector('form').addEventListener('submit', function (e) {
+        let valido = true;
+
+        // Contraseña actual
+        const contrasenaActual = document.getElementById('contrasena-actual').value.trim();
+        if (!contrasenaActual) {
+            document.getElementById('error-contrasena-actual').classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById('error-contrasena-actual').classList.add('hidden');
+        }
+
+        // Nueva contraseña (si se ingresó)
+        const nuevaContrasena    = document.getElementById('nueva-contrasena').value;
+        const confirmarContrasena = document.getElementById('confirmar-contrasena').value;
+
+        if (nuevaContrasena && nuevaContrasena.length < 8) {
+            document.getElementById('error-nueva-contrasena').classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById('error-nueva-contrasena').classList.add('hidden');
+        }
+
+        if (nuevaContrasena && nuevaContrasena !== confirmarContrasena) {
+            document.getElementById('error-confirmar').classList.remove('hidden');
+            valido = false;
+        } else {
+            document.getElementById('error-confirmar').classList.add('hidden');
+        }
+
+        if (!valido) {
+            e.preventDefault();
+        } else {
+            Notificacion.cargando('Actualizando…', 'Por favor, espere.');
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Colección — {{ diccionario.nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="space-y-6">
+
+    <!-- ── Encabezado ──────────────────────────────────────────────────────────── -->
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b-2 border-rae-dorado pb-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <a href="{% url 'diccionarios:lista_diccionarios' %}"
+                   class="text-rae-gris hover:text-rae-rojo text-sm font-sans transition-colors">← Diccionarios</a>
+            </div>
+            <h1 class="font-serif text-3xl text-rae-rojo">{{ diccionario.nombre }}</h1>
+            <p class="font-sans text-rae-gris text-sm mt-1">
+                Autor: <strong>{{ diccionario.autor }}</strong> &mdash;
+                {{ total_documentos }} documento(s) en colección.
+            </p>
+        </div>
+        <button onclick="abrirSubida()"
+                class="inline-flex items-center gap-2 bg-rae-oscuro text-white font-sans text-sm px-4 py-2.5 rounded hover:bg-blue-900 transition-colors shadow">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            Agregar archivos
+        </button>
+    </div>
+
+    <!-- ── Barra de búsqueda ───────────────────────────────────────────────────── -->
+    <form method="get" action="" class="flex flex-col sm:flex-row gap-2">
+        <input type="hidden" name="orden" value="{{ orden_actual }}">
+        <input type="hidden" name="direccion" value="{{ direccion_actual }}">
+        <div class="flex-1">
+            <label for="busqueda" class="sr-only">Buscar documento</label>
+            <input type="text" id="busqueda" name="q" value="{{ termino_busqueda }}"
+                   placeholder="Buscar por nombre o término…"
+                   class="w-full font-sans text-sm border border-gray-300 rounded-sm px-3 py-2 bg-white
+                        focus:outline-none focus:border-rae-oscuro focus:ring-0
+                        placeholder-gray-400 transition-all duration-200">
+        </div>
+        <button type="submit"
+                class="bg-rae-oscuro text-white font-sans text-sm px-4 py-2 rounded hover:bg-gray-700 transition-colors">
+            Buscar
+        </button>
+        <a href="{% url 'diccionarios:coleccion' diccionario.id %}"
+           class="border border-gray-300 text-gray-600 font-sans text-sm px-4 py-2 rounded-sm hover:bg-gray-50 transition-colors text-center">
+            Limpiar
+        </a>
+    </form>
+
+    <!-- ── Tabla ──────────────────────────────────────────────────────────────── -->
+    <div class="bg-white border border-rae-borde rounded shadow-sm overflow-x-auto">
+        <table class="min-w-full text-sm font-sans">
+            <thead class="bg-rae-oscuro text-rae-crema">
+                <tr>
+                    <th class="px-4 py-3 text-left font-semibold cursor-pointer hover:bg-gray-700 transition-colors select-none" onclick="ordenarPor('nombre')">
+                        <div class="flex items-center gap-1">
+                            Nombre
+                            {% if orden_actual == 'nombre' %}
+                                {% if direccion_actual == 'asc' %}<svg class="w-3 h-3 text-rae-dorado" fill="currentColor" viewBox="0 0 20 20"><path d="M5 10l5-5 5 5H5z"/></svg>
+                                {% else %}<svg class="w-3 h-3 text-rae-dorado" fill="currentColor" viewBox="0 0 20 20"><path d="M15 10l-5 5-5-5h10z"/></svg>{% endif %}
+                            {% else %}<svg class="w-3 h-3 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M5 8l5-5 5 5H5zm10 4l-5 5-5-5h10z"/></svg>{% endif %}
+                        </div>
+                    </th>
+                    <th class="px-4 py-3 text-left font-semibold cursor-pointer hover:bg-gray-700 transition-colors select-none" onclick="ordenarPor('termino')">
+                        <div class="flex items-center gap-1">
+                            Término
+                            {% if orden_actual == 'termino' %}
+                                {% if direccion_actual == 'asc' %}<svg class="w-3 h-3 text-rae-dorado" fill="currentColor" viewBox="0 0 20 20"><path d="M5 10l5-5 5 5H5z"/></svg>
+                                {% else %}<svg class="w-3 h-3 text-rae-dorado" fill="currentColor" viewBox="0 0 20 20"><path d="M15 10l-5 5-5-5h10z"/></svg>{% endif %}
+                            {% else %}<svg class="w-3 h-3 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M5 8l5-5 5 5H5zm10 4l-5 5-5-5h10z"/></svg>{% endif %}
+                        </div>
+                    </th>
+                    <th class="px-4 py-3 text-left font-semibold cursor-pointer hover:bg-gray-700 transition-colors select-none" onclick="ordenarPor('fecha_subida')">
+                        <div class="flex items-center gap-1">
+                            Fecha subida
+                            {% if orden_actual == 'fecha_subida' %}
+                                {% if direccion_actual == 'asc' %}<svg class="w-3 h-3 text-rae-dorado" fill="currentColor" viewBox="0 0 20 20"><path d="M5 10l5-5 5 5H5z"/></svg>
+                                {% else %}<svg class="w-3 h-3 text-rae-dorado" fill="currentColor" viewBox="0 0 20 20"><path d="M15 10l-5 5-5-5h10z"/></svg>{% endif %}
+                            {% else %}<svg class="w-3 h-3 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M5 8l5-5 5 5H5zm10 4l-5 5-5-5h10z"/></svg>{% endif %}
+                        </div>
+                    </th>
+                    <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">Tipo</th>
+                    <th class="px-4 py-3 text-center font-semibold whitespace-nowrap">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-rae-borde">
+                {% for doc in documentos %}
+                <tr class="hover:bg-rae-crema transition-colors">
+                    <td class="px-4 py-3 font-medium text-rae-oscuro max-w-xs truncate" title="{{ doc.nombre }}">
+                        {{ doc.nombre }}
+                    </td>
+                    <td class="px-4 py-3 text-rae-gris">
+                        {% if doc.termino %}
+                            <span class="inline-block bg-rae-crema border border-rae-borde text-rae-oscuro text-xs px-2 py-0.5 rounded font-serif italic">{{ doc.termino }}</span>
+                        {% else %}
+                            <span class="text-gray-400 italic text-xs">Sin término</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-rae-gris whitespace-nowrap text-xs">{{ doc.fecha_subida|date:"d/m/Y" }}</td>
+                    <td class="px-4 py-3">
+                        {% if doc.is_image %}
+                            <span class="inline-flex items-center gap-1 text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                Imagen
+                            </span>
+                        {% elif doc.is_pdf %}
+                            <span class="inline-flex items-center gap-1 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                PDF
+                            </span>
+                        {% else %}
+                            <span class="text-xs text-gray-400">Otro</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-center gap-2">
+                            {# Botón Ver: abre visor interno para imágenes, pestaña para PDFs #}
+                            {% if doc.is_image %}
+                            <button onclick="abrirVisorEn({{ forloop.counter0 }})"
+                                    class="inline-flex items-center gap-1 text-xs bg-blue-700 text-white px-2.5 py-1.5 rounded hover:bg-blue-800 transition-colors"
+                                    title="Ver imagen">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Ver
+                            </button>
+                            {% else %}
+                            <a href="{{ doc.archivo.url }}" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-1 text-xs bg-blue-700 text-white px-2.5 py-1.5 rounded hover:bg-blue-800 transition-colors"
+                               title="Ver archivo">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Ver
+                            </a>
+                            {% endif %}
+                            <button onclick="confirmarEliminarDoc({{ doc.id }}, '{{ doc.nombre|escapejs }}')"
+                                    class="inline-flex items-center gap-1 text-xs bg-rae-rojo text-white px-2.5 py-1.5 rounded hover:bg-red-800 transition-colors"
+                                    title="Eliminar documento">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                Eliminar
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="px-4 py-10 text-center text-rae-gris italic font-serif">
+                        No hay documentos en esta colección{% if termino_busqueda %} para «{{ termino_busqueda }}»{% endif %}.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ── Paginación ─────────────────────────────────────────────────────────── -->
+    {% if documentos.paginator.num_pages > 1 %}
+    <div class="flex flex-wrap items-center justify-center gap-1 font-sans text-sm">
+        {% if documentos.has_previous %}
+        <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina=1"
+           class="px-3 py-1.5 border border-rae-borde rounded hover:bg-rae-crema transition-colors">« Inicio</a>
+        <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ documentos.previous_page_number }}"
+           class="px-3 py-1.5 border border-rae-borde rounded hover:bg-rae-crema transition-colors">‹ Anterior</a>
+        {% endif %}
+
+        {% for num in documentos.paginator.page_range %}
+            {% if num >= documentos.number|add:"-4" and num <= documentos.number|add:"4" %}
+            <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ num }}"
+               class="px-3 py-1.5 border rounded transition-colors
+                      {% if num == documentos.number %}bg-rae-rojo text-white border-rae-rojo{% else %}border-rae-borde hover:bg-rae-crema{% endif %}">
+                {{ num }}
+            </a>
+            {% endif %}
+        {% endfor %}
+
+        {% if documentos.has_next %}
+        <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ documentos.next_page_number }}"
+           class="px-3 py-1.5 border border-rae-borde rounded hover:bg-rae-crema transition-colors">Siguiente ›</a>
+        <a href="?q={{ termino_busqueda }}&orden={{ orden_actual }}&direccion={{ direccion_actual }}&pagina={{ documentos.paginator.num_pages }}"
+           class="px-3 py-1.5 border border-rae-borde rounded hover:bg-rae-crema transition-colors">Final »</a>
+        {% endif %}
+    </div>
+    <p class="text-center text-xs text-rae-gris font-sans">
+        Página {{ documentos.number }} de {{ documentos.paginator.num_pages }} — {{ documentos.paginator.count }} documento(s)
+    </p>
+    {% endif %}
+
+</div>
+
+<!-- ═══════════════════════ VISOR DE DOCUMENTOS ═══════════════════════ -->
+{% include "_visor.html" %}
+
+<!-- ═══════════════════════════════ MODAL SUBIDA DE ARCHIVOS ═══════════════════════════════ -->
+<div id="modal-subida" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300 ease-out"
+     role="dialog" aria-modal="true" aria-labelledby="titulo-subida">
+    <div class="absolute inset-0 bg-black/20 backdrop-blur-[2px]" onclick="cerrarSubida()"></div>
+
+    <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+        <div id="modal-subida-panel"
+             class="bg-white rounded-2xl shadow-2xl w-full max-w-lg transform transition-all duration-300 scale-95 opacity-0 ease-out">
+
+            <!-- Cabecera -->
+            <div class="flex items-center justify-between px-6 py-5">
+                <h2 id="titulo-subida" class="font-serif text-2xl font-light text-rae-rojo">Agregar documentos</h2>
+                <button onclick="cerrarSubida()" class="text-gray-400 hover:text-rae-rojo transition-colors p-1" aria-label="Cerrar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="px-6 pb-6 space-y-5">
+
+                <!-- Alerta -->
+                <div class="bg-amber-50 border border-amber-200 rounded p-3 text-xs font-sans text-amber-800">
+                    <strong>Límite:</strong> Máximo 30 000 archivos por proceso. Solo se permiten imágenes (PNG, JPG, GIF, WEBP) y PDF.
+                </div>
+
+                <!-- Dos recuadros de selección -->
+                <div class="grid grid-cols-2 gap-3">
+
+                    <!-- Recuadro Archivos individuales -->
+                    <div id="zona-archivos"
+                         onclick="document.getElementById('input-archivos').click()"
+                         ondragover="event.preventDefault(); this.classList.add('border-rae-dorado','bg-rae-crema')"
+                         ondragleave="this.classList.remove('border-rae-dorado','bg-rae-crema')"
+                         ondrop="manejarArrastre(event, 'archivos')"
+                         class="border-2 border-dashed border-rae-borde rounded-xl p-5 text-center cursor-pointer hover:border-rae-dorado hover:bg-rae-crema transition-all flex flex-col items-center justify-center gap-3 select-none">
+                        <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-rae-oscuro" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-sans text-sm font-semibold text-rae-oscuro">Archivos</p>
+                            <p class="font-sans text-xs text-gray-400 mt-0.5">Seleccionar o arrastrar</p>
+                        </div>
+                    </div>
+
+                    <!-- Recuadro Carpeta completa -->
+                    <div id="zona-carpeta"
+                         onclick="document.getElementById('input-carpeta').click()"
+                         class="border-2 border-dashed border-rae-borde rounded-xl p-5 text-center cursor-pointer hover:border-rae-dorado hover:bg-rae-crema transition-all flex flex-col items-center justify-center gap-3 select-none">
+                        <div class="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-rae-dorado" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-sans text-sm font-semibold text-rae-oscuro">Carpeta</p>
+                            <p class="font-sans text-xs text-gray-400 mt-0.5">Seleccionar carpeta</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inputs ocultos -->
+                <input type="file" id="input-archivos" multiple
+                       accept=".pdf,.png,.jpg,.jpeg,.gif,.webp"
+                       class="hidden" onchange="seleccionarArchivos(this)">
+                <input type="file" id="input-carpeta" webkitdirectory
+                       accept=".pdf,.png,.jpg,.jpeg,.gif,.webp"
+                       class="hidden" onchange="seleccionarArchivos(this)">
+
+                <!-- Resumen de selección -->
+                <div id="resumen-seleccion" class="hidden bg-gray-50 border border-rae-borde rounded-lg p-3">
+                    <p class="font-sans text-sm text-rae-gris">
+                        Archivos seleccionados: <strong id="conteo-archivos" class="text-rae-oscuro">0</strong>
+                    </p>
+                    <div id="lista-archivos" class="max-h-28 overflow-y-auto mt-2 space-y-1"></div>
+                </div>
+
+                <!-- Barra de progreso -->
+                <div id="contenedor-progreso" class="hidden space-y-2">
+                    <div class="flex justify-between text-xs font-sans text-rae-gris">
+                        <span>Subiendo archivos…</span>
+                        <span id="texto-progreso">0 / 0</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="barra-progreso" class="bg-rae-rojo h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Botones -->
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="cerrarSubida()"
+                            class="font-sans text-sm px-4 py-2 text-gray-500 hover:text-gray-700 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="button" id="btn-subir" onclick="iniciarSubida()" disabled
+                            class="font-sans text-sm px-5 py-2 bg-rae-rojo text-white rounded-full hover:bg-red-700 transition-colors shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed">
+                        Subir archivos
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+    const DICCIONARIO_ID   = {{ diccionario.id }};
+    const LIMITE_ARCHIVOS  = 30000;
+    const TAMANO_LOTE      = 100;           // archivos por request
+    const CONCURRENCIA_MAX = 4;             // requests paralelos simultáneos
+    const TIPOS_PERMITIDOS = ['application/pdf','image/png','image/jpeg','image/gif','image/webp'];
+    const EXT_PERMITIDAS   = ['.pdf','.png','.jpg','.jpeg','.gif','.webp'];
+
+    let archivosSeleccionados = [];
+
+    // ── Registrar documentos para el visor ───────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+        const docs = [
+            {% for doc in documentos %}
+            {
+                id: {{ doc.id }},
+                nombre: "{{ doc.nombre|escapejs }}",
+                url: "{{ doc.archivo.url|escapejs }}",
+                esPdf: {{ doc.is_pdf|yesno:"true,false" }},
+                esImagen: {{ doc.is_image|yesno:"true,false" }}
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+        registrarDocumentosParaVisor(docs);
+    });
+
+    function abrirVisorEn(indice) {
+        gestionarEstadoVisor(true, indice);
+    }
+
+    // ── Ordenamiento ──────────────────────────────────────────────────────────
+    function ordenarPor(campo) {
+        const params = new URLSearchParams(window.location.search);
+        const dirActual   = params.get('direccion') || 'asc';
+        const ordenActual = params.get('orden') || '';
+        params.set('orden', campo);
+        params.set('direccion', (ordenActual === campo && dirActual === 'asc') ? 'desc' : 'asc');
+        params.set('pagina', '1');
+        window.location.search = params.toString();
+    }
+
+    // ── Modal subida ──────────────────────────────────────────────────────────
+    function abrirSubida() {
+        archivosSeleccionados = [];
+        actualizarResumen();
+        const modal = document.getElementById('modal-subida');
+        const panel = document.getElementById('modal-subida-panel');
+        modal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            modal.classList.remove('opacity-0');
+            panel.classList.remove('scale-95', 'opacity-0');
+        });
+    }
+
+    function cerrarSubida() {
+        const modal = document.getElementById('modal-subida');
+        const panel = document.getElementById('modal-subida-panel');
+        modal.classList.add('opacity-0');
+        panel.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            document.getElementById('contenedor-progreso').classList.add('hidden');
+            document.getElementById('barra-progreso').style.width = '0%';
+            document.getElementById('btn-subir').disabled = true;
+            archivosSeleccionados = [];
+            actualizarResumen();
+        }, 300);
+    }
+
+    function seleccionarArchivos(input) {
+        archivosSeleccionados = filtrarArchivos(Array.from(input.files));
+        actualizarResumen();
+        input.value = '';
+    }
+
+    function manejarArrastre(evento, _modo) {
+        evento.preventDefault();
+        document.getElementById('zona-archivos').classList.remove('border-rae-dorado', 'bg-rae-crema');
+        archivosSeleccionados = filtrarArchivos(Array.from(evento.dataTransfer.files));
+        actualizarResumen();
+    }
+
+    function filtrarArchivos(lista) {
+        return lista.filter(f => {
+            const ext = '.' + f.name.split('.').pop().toLowerCase();
+            return EXT_PERMITIDAS.includes(ext) || TIPOS_PERMITIDOS.includes(f.type);
+        });
+    }
+
+    function actualizarResumen() {
+        const resumen  = document.getElementById('resumen-seleccion');
+        const lista    = document.getElementById('lista-archivos');
+        const conteo   = document.getElementById('conteo-archivos');
+        const btnSubir = document.getElementById('btn-subir');
+
+        if (!archivosSeleccionados.length) {
+            resumen.classList.add('hidden');
+            btnSubir.disabled = true;
+            return;
+        }
+        if (archivosSeleccionados.length > LIMITE_ARCHIVOS) {
+            Notificacion.advertencia(`Se seleccionaron ${archivosSeleccionados.length} archivos. El límite es ${LIMITE_ARCHIVOS}.`);
+            archivosSeleccionados = archivosSeleccionados.slice(0, LIMITE_ARCHIVOS);
+        }
+
+        conteo.textContent = archivosSeleccionados.length;
+        lista.innerHTML = archivosSeleccionados.slice(0, 10)
+            .map(f => `<p class="text-xs text-rae-gris truncate">📄 ${f.name}</p>`).join('');
+        if (archivosSeleccionados.length > 10) {
+            lista.innerHTML += `<p class="text-xs text-gray-400 italic">… y ${archivosSeleccionados.length - 10} más.</p>`;
+        }
+        resumen.classList.remove('hidden');
+        btnSubir.disabled = false;
+    }
+
+    // ── Subida paralela en lotes ──────────────────────────────────────────────
+    async function iniciarSubida() {
+        if (!archivosSeleccionados.length) return;
+
+        document.getElementById('btn-subir').disabled = true;
+        document.getElementById('contenedor-progreso').classList.remove('hidden');
+
+        const total   = archivosSeleccionados.length;
+        const lotes   = [];
+        for (let i = 0; i < total; i += TAMANO_LOTE) {
+            lotes.push(archivosSeleccionados.slice(i, i + TAMANO_LOTE));
+        }
+
+        let subidos = 0, fallidos = 0, procesados = 0;
+
+        // Ejecuta lotes en grupos de CONCURRENCIA_MAX en paralelo
+        for (let i = 0; i < lotes.length; i += CONCURRENCIA_MAX) {
+            const grupo = lotes.slice(i, i + CONCURRENCIA_MAX);
+
+            const promesas = grupo.map(async lote => {
+                const form = new FormData();
+                form.append('diccionario_id', DICCIONARIO_ID);
+                lote.forEach(f => form.append('archivos', f));
+                try {
+                    const r = await fetch("{% url 'diccionarios:subir_documentos' %}", {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                        body: form,
+                    });
+                    const d = await r.json();
+                    return { sub: d.subidos || 0, fall: d.fallidos || 0, n: lote.length };
+                } catch {
+                    return { sub: 0, fall: lote.length, n: lote.length };
+                }
+            });
+
+            const resultados = await Promise.all(promesas);
+            resultados.forEach(r => {
+                subidos   += r.sub;
+                fallidos  += r.fall;
+                procesados += r.n;
+            });
+
+            const pct = Math.round((procesados / total) * 100);
+            document.getElementById('barra-progreso').style.width = pct + '%';
+            document.getElementById('texto-progreso').textContent = `${procesados} / ${total}`;
+        }
+
+        cerrarSubida();
+
+        if (fallidos === 0) {
+            Notificacion.exito(`Se subieron ${subidos} archivo(s) correctamente.`);
+        } else if (subidos > 0) {
+            Notificacion.advertencia(`${subidos} subido(s), ${fallidos} fallido(s).`);
+        } else {
+            Notificacion.error('No se pudo subir ningún archivo. Verifique el tipo y tamaño.');
+        }
+
+        setTimeout(() => window.location.reload(), 1500);
+    }
+
+    // ── Eliminar documento ────────────────────────────────────────────────────
+    function confirmarEliminarDoc(id, nombre) {
+        Notificacion.confirmar(
+            '¿Eliminar documento?',
+            `Se eliminará «${nombre}» del servidor y de la base de datos.`,
+            () => eliminarDocumento(id),
+        );
+    }
+
+    async function eliminarDocumento(id) {
+        Notificacion.cargando('Eliminando…', 'Borrando el archivo del servidor.');
+        try {
+            const r = await fetch(`{% url 'diccionarios:eliminar_documento' 0 %}`.replace('/0/', `/${id}/`), {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const d = await r.json();
+            Notificacion.cerrar();
+            if (d.exito) {
+                Notificacion.exito('Documento eliminado correctamente.');
+                setTimeout(() => window.location.reload(), 1200);
+            } else {
+                Notificacion.error(d.error || 'No se pudo eliminar el documento.');
+            }
+        } catch {
+            Notificacion.cerrar();
+            Notificacion.error('Error de conexión.');
+        }
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') cerrarSubida();
+    });
+</script>
+{% endblock %}

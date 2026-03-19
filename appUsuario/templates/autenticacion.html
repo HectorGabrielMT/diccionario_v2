@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Autenticación {% endblock %}
+
+{% block contenido %}
+<div class="min-h-[70vh] flex items-center justify-center">
+    <div class="w-full max-w-sm">
+
+        <!-- Logo / Cabecera -->
+        <div class="text-center mb-8">
+            <img src="{% static 'img/logo.png' %}" alt="Logo" class="h-16 mx-auto mb-4">
+            <h1 class="font-serif text-3xl text-rae-rojo">Sistema de Diccionarios</h1>
+            <p class="font-sans text-rae-gris text-sm mt-2">Acceda con sus credenciales para continuar.</p>
+        </div>
+
+        <!-- Panel del formulario -->
+        <div class="bg-white border border-rae-borde rounded-lg shadow-lg border-t-4 border-t-rae-rojo p-8">
+
+            {% if error_autenticacion %}
+            <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm font-sans text-red-700" role="alert">
+                {{ error_autenticacion }}
+            </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'iniciar_sesion' %}" novalidate class="space-y-5">
+                {% csrf_token %}
+
+                <!-- Usuario -->
+                <div>
+                    <label for="usuario" class="block font-sans text-sm font-medium text-rae-gris mb-1">
+                        Usuario <span class="text-rae-rojo">*</span>
+                    </label>
+                    <input type="text" id="usuario" name="username" autocomplete="username" required
+                           autofocus
+                           class="w-full font-sans text-sm border border-rae-borde rounded px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-rae-dorado focus:border-rae-dorado placeholder-gray-400"
+                           placeholder="Nombre de usuario">
+                </div>
+
+                <!-- Contraseña -->
+                <div>
+                    <label for="contrasena" class="block font-sans text-sm font-medium text-rae-gris mb-1">
+                        Contraseña <span class="text-rae-rojo">*</span>
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="contrasena" name="password" autocomplete="current-password" required
+                               class="w-full font-sans text-sm border border-rae-borde rounded px-3 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-rae-dorado focus:border-rae-dorado placeholder-gray-400"
+                               placeholder="Contraseña">
+                        <!-- Toggle visibilidad -->
+                        <button type="button" onclick="toggleContrasena('contrasena', this)"
+                                class="absolute inset-y-0 right-0 px-3 text-rae-gris hover:text-rae-oscuro transition-colors"
+                                aria-label="Mostrar u ocultar contraseña">
+                            <svg id="ojo-abierto-1" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                            <svg id="ojo-cerrado-1" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="w-full bg-rae-rojo text-white font-sans text-sm font-semibold py-3 rounded hover:bg-red-800 transition-colors shadow">
+                    Ingresar al sistema
+                </button>
+            </form>
+        </div>
+
+        <p class="text-center text-xs text-rae-gris font-sans mt-6">
+            Sistema de Diccionarios &mdash; Acceso restringido
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+    function toggleContrasena(inputId, boton) {
+        const input = document.getElementById(inputId);
+        const ojosAbiertos = boton.querySelectorAll('[id^="ojo-abierto"]');
+        const ojosCerrados = boton.querySelectorAll('[id^="ojo-cerrado"]');
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            ojosAbiertos.forEach(e => e.classList.add('hidden'));
+            ojosCerrados.forEach(e => e.classList.remove('hidden'));
+        } else {
+            input.type = 'password';
+            ojosAbiertos.forEach(e => e.classList.remove('hidden'));
+            ojosCerrados.forEach(e => e.classList.add('hidden'));
+        }
+    }
+</script>
+{% endblock %}

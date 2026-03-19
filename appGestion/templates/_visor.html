@@ -1,0 +1,248 @@
+<div id="visorDocumentosContenedor" class="fixed inset-0 z-[100] hidden flex-col bg-black/95 text-gray-200 font-sans-system"
+     style="transition: opacity 0.3s ease; opacity: 0;">
+
+    <!-- Barra superior -->
+    <div class="flex items-center justify-between px-6 py-4 bg-gradient-to-b from-black/80 to-transparent absolute top-0 w-full z-20">
+        <div class="flex items-center gap-4 w-2/3">
+            <div class="bg-white/10 p-2 rounded">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <div>
+                <span id="visorNombreArchivo" class="text-white font-semibold text-lg truncate tracking-wide block max-w-md"></span>
+                <span id="visorContadorDocumentos" class="text-gray-400 text-xs"></span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="ejecutarAccionVisor('pestana')" title="Abrir en nueva pestaña"
+                    class="p-2.5 hover:bg-white/20 rounded-full transition-colors text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+            </button>
+            <button onclick="ejecutarAccionVisor('descargar')" title="Descargar"
+                    class="p-2.5 hover:bg-white/20 rounded-full transition-colors text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+            </button>
+            <div class="w-px h-6 bg-white/20 mx-2"></div>
+            <button onclick="gestionarEstadoVisor(false)" title="Cerrar"
+                    class="p-2.5 hover:bg-white/20 rounded-full transition-colors text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Área principal -->
+    <div class="flex-1 relative flex items-center justify-center w-full h-full overflow-hidden">
+
+        <button id="btnNavegacionAnterior" onclick="cambiarDocumentoEnVisor(-1)"
+                class="absolute left-6 p-4 bg-white/10 hover:bg-white/20 rounded-full z-20 text-white transition-colors backdrop-blur-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+        </button>
+
+        <div id="visorAreaTransformacion"
+             class="w-full h-full flex items-center justify-center origin-center pt-16 pb-24 px-20"
+             style="transition: transform 0.2s ease-out;">
+            <img id="visorElementoImagen" class="hidden max-w-full max-h-full object-contain shadow-2xl select-none"
+                 draggable="false">
+            <div id="visorMensajePdf" class="hidden text-center text-white max-w-xl">
+                <div class="bg-white/5 border border-white/10 p-10 backdrop-blur-sm shadow-2xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto mb-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                    </svg>
+                    <p class="text-lg font-semibold tracking-wide mb-2">Este archivo es un PDF</p>
+                    <p class="text-sm text-gray-300 tracking-wider mb-6">Para visualizar archivos PDF deben abrirse en otra pestaña del navegador.</p>
+                    <button onclick="ejecutarAccionVisor('pestana')"
+                        class="px-6 py-3 bg-[#003366] text-white text-[10px] font-bold uppercase tracking-widest hover:bg-[#9b1c1c] transition-all shadow-lg">
+                        ABRIR PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <button id="btnNavegacionSiguiente" onclick="cambiarDocumentoEnVisor(1)"
+                class="absolute right-6 p-4 bg-white/10 hover:bg-white/20 rounded-full z-20 text-white transition-colors backdrop-blur-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Controles de zoom -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center bg-[#1a1a1a] px-2 py-1.5 rounded border border-white/10 shadow-xl z-20">
+        <button onclick="modificarZoomVisor(-0.2)" title="Alejar"
+                class="p-2 hover:bg-white/10 rounded transition-colors text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
+            </svg>
+        </button>
+        <div class="w-px h-6 bg-white/20 mx-1"></div>
+        <button onclick="reiniciarZoomVisor()"
+                class="px-4 text-xs font-bold tracking-widest text-white hover:text-blue-300 transition-colors w-20 text-center">
+            <span id="visorEtiquetaZoom">100%</span>
+        </button>
+        <div class="w-px h-6 bg-white/20 mx-1"></div>
+        <button onclick="modificarZoomVisor(0.2)" title="Acercar"
+                class="p-2 hover:bg-white/10 rounded transition-colors text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+            </svg>
+        </button>
+    </div>
+</div>
+
+<script>
+(function() {
+    const visor = {
+        coleccion: [],
+        indiceActual: 0,
+        escala: 1,
+        escalaMinima: 0.4,
+        escalaMaxima: 4,
+        _imgCache: {},   // caché de imágenes precargadas
+    };
+
+    // ── API pública ──────────────────────────────────────────────────────────
+    window.registrarDocumentosParaVisor = function(arreglo) {
+        visor.coleccion = arreglo;
+        visor._imgCache = {};
+    };
+
+    window.gestionarEstadoVisor = function(abrir, indiceInicial = 0) {
+        const contenedor = document.getElementById('visorDocumentosContenedor');
+        if (abrir) {
+            if (!visor.coleccion.length) return;
+            visor.indiceActual = indiceInicial;
+            reiniciarZoomVisor();
+            _render();
+            contenedor.classList.remove('hidden');
+            contenedor.style.display = 'flex';
+            requestAnimationFrame(() => { contenedor.style.opacity = '1'; });
+            document.body.style.overflow = 'hidden';
+            _precargar(indiceInicial);
+        } else {
+            contenedor.style.opacity = '0';
+            setTimeout(() => {
+                contenedor.style.display = 'none';
+                contenedor.classList.add('hidden');
+                const img = document.getElementById('visorElementoImagen');
+                img.src = '';
+            }, 300);
+            document.body.style.overflow = '';
+        }
+    };
+
+    window.cambiarDocumentoEnVisor = function(dir) {
+        const siguiente = visor.indiceActual + dir;
+        if (siguiente >= 0 && siguiente < visor.coleccion.length) {
+            visor.indiceActual = siguiente;
+            reiniciarZoomVisor();
+            _render();
+            _precargar(siguiente);
+        }
+    };
+
+    window.modificarZoomVisor = function(inc) {
+        const nueva = +(visor.escala + inc).toFixed(1);
+        if (nueva >= visor.escalaMinima && nueva <= visor.escalaMaxima) {
+            visor.escala = nueva;
+            _aplicarZoom();
+        }
+    };
+
+    window.reiniciarZoomVisor = function() {
+        visor.escala = 1;
+        _aplicarZoom();
+    };
+
+    window.ejecutarAccionVisor = function(accion) {
+        const doc = visor.coleccion[visor.indiceActual];
+        if (!doc) return;
+        if (accion === 'descargar') {
+            const a = document.createElement('a');
+            a.href = doc.url;
+            a.download = doc.nombre;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        } else if (accion === 'pestana') {
+            window.open(doc.url, '_blank', 'noopener,noreferrer');
+        }
+    };
+
+    // ── Internos ─────────────────────────────────────────────────────────────
+    function _render() {
+        const doc = visor.coleccion[visor.indiceActual];
+        const total = visor.coleccion.length;
+
+        document.getElementById('visorNombreArchivo').textContent = doc.nombre;
+        document.getElementById('visorContadorDocumentos').textContent =
+            `${visor.indiceActual + 1} / ${total}`;
+
+        const elImg = document.getElementById('visorElementoImagen');
+        const elPdf = document.getElementById('visorMensajePdf');
+
+        elImg.classList.add('hidden');
+        elPdf.classList.add('hidden');
+
+        if (doc.esPdf) {
+            elPdf.classList.remove('hidden');
+        } else {
+            // Usar caché si disponible
+            if (visor._imgCache[doc.url]) {
+                elImg.src = visor._imgCache[doc.url];
+            } else {
+                elImg.src = doc.url;
+            }
+            elImg.classList.remove('hidden');
+        }
+
+        document.getElementById('btnNavegacionAnterior').style.visibility =
+            visor.indiceActual > 0 ? 'visible' : 'hidden';
+        document.getElementById('btnNavegacionSiguiente').style.visibility =
+            visor.indiceActual < total - 1 ? 'visible' : 'hidden';
+    }
+
+    function _aplicarZoom() {
+        document.getElementById('visorAreaTransformacion').style.transform =
+            `scale(${visor.escala})`;
+        document.getElementById('visorEtiquetaZoom').textContent =
+            `${Math.round(visor.escala * 100)}%`;
+    }
+
+    // Precarga vecinos inmediatos para navegación fluida
+    function _precargar(idx) {
+        const vecinos = [idx - 1, idx + 1];
+        vecinos.forEach(i => {
+            if (i >= 0 && i < visor.coleccion.length) {
+                const d = visor.coleccion[i];
+                if (!d.esPdf && !visor._imgCache[d.url]) {
+                    const img = new Image();
+                    img.onload = () => { visor._imgCache[d.url] = d.url; };
+                    img.src = d.url;
+                }
+            }
+        });
+    }
+
+    // Teclado
+    document.addEventListener('keydown', e => {
+        const contenedor = document.getElementById('visorDocumentosContenedor');
+        if (contenedor.classList.contains('hidden')) return;
+        if (e.key === 'Escape')       gestionarEstadoVisor(false);
+        if (e.key === 'ArrowLeft')    cambiarDocumentoEnVisor(-1);
+        if (e.key === 'ArrowRight')   cambiarDocumentoEnVisor(1);
+        if (e.key === '+')            modificarZoomVisor(0.2);
+        if (e.key === '-')            modificarZoomVisor(-0.2);
+        if (e.key === '0')            reiniciarZoomVisor();
+    });
+})();
+</script>
